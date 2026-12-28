@@ -93,3 +93,36 @@ func TestNoticeForATollAlreadyDeducted(t *testing.T) {
 		t.Fatalf("a toll already deducted must be pointed out: %+v", cs[0].Alerts)
 	}
 }
+
+// Review: paying the plain fee after the 72 hours, when twice the fee was
+// due, must not read as paid. The rest stays due and runs on to VAHAN, and a
+// second payment can still be recorded.
+func TestNoticeShortPaymentStaysOpen(t *testing.T) {
+	b := fleet(t)
+	n := notice(t, b) // issued 1 May 18:00, fee ₹300
+	must(t, b.AddNoticeStep(n.ID, NoticeStep{Kind: "paid", At: at("2026-05-05 10:00"), Amount: 30000}, at("2026-05-05 11:00")))
+	c := ClockOf(b.Notices[0], b.Settings, at("2026-05-06 10:00"))
+	if c.Stage != "double-fee" || c.DueNow != 30000 {
+		t.Fatalf("₹300 paid when ₹600 was due: want double-fee with ₹300 still due, got %s %v", c.Stage, c.DueNow)
+	}
+	short := false
+	for _, a := range c.Alerts {
+		short = short || (a.Level == "check" && strings.Contains(a.Text, "₹300.00 is still unpaid"))
+	}
+	if !short {
+		t.Fatalf("the shortfall must be said: %+v", c.Alerts)
+	}
+	if c := ClockOf(b.Notices[0], b.Settings, at("2026-05-17 10:00")); c.Stage != "vahan" || c.DueNow != 30000 {
+		t.Fatalf("the unpaid rest runs to VAHAN: %s %v", c.Stage, c.DueNow)
+	}
+	must(t, b.AddNoticeStep(n.ID, NoticeStep{Kind: "paid", At: at("2026-05-06 10:00"), Amount: 30000}, at("2026-05-06 11:00")))
+	if c := ClockOf(b.Notices[0], b.Settings, at("2026-05-20 10:00")); c.Stage != "paid" || c.DueNow != 0 {
+		t.Fatalf("₹600 paid in two parts clears it: %s %v %+v", c.Stage, c.DueNow, c.Alerts)
+	}
+	// Paid in full within 72 hours: still paid, as before.
+	m := notice(t, b)
+	must(t, b.AddNoticeStep(m.ID, NoticeStep{Kind: "paid", At: at("2026-05-02 10:00"), Amount: 30000}, at("2026-05-02 11:00")))
+	if c := ClockOf(b.Notices[1], b.Settings, at("2026-05-20 10:00")); c.Stage != "paid" {
+		t.Fatalf("the plain fee inside 72 hours clears it: %s", c.Stage)
+	}
+}

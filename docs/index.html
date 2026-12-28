@@ -89,7 +89,7 @@ go build
       <li>The dispute note is this tool's own working layout, not a prescribed NPCI, NHAI or bank form.</li>
       <li>It does not know any plaza fee, return-journey or monthly-pass price. A charge below the fee is reported, not claimed.</li>
       <li>Duplicate finding is a rule of thumb (same truck, same plaza, within a window you set, 30 minutes by default). It cannot see a genuine second trip inside the window, and a statement with dates but no times only produces a "check" flag.</li>
-      <li>It reads CSV only, with day-first dates. A month-first file is refused whole.</li>
+      <li>It reads CSV only, with day-first dates. A file in which any date can only be read month first is refused whole; one whose days are all 12 or under cannot be told apart, so check the dates after an import.</li>
       <li>One machine, one data file. There is no sync between devices.</li>
     </ul>
     <p>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>. Related tools in the same sector: <a href="https://sreenivas-sadhu-prabhakara.github.io/truck-trip-cost-44ae-tax-calculator/">Truck Trip Cost &amp; 44AE Tax Calculator</a>, <a href="https://sreenivas-sadhu-prabhakara.github.io/fuel-log-mileage-theft-detector/">Fuel Log &amp; Mileage-Theft Detector</a>, <a href="https://sreenivas-sadhu-prabhakara.github.io/fleet-doc-expiry-vault/">Fleet Document Expiry Vault</a>, <a href="https://sreenivas-sadhu-prabhakara.github.io/axle-load-overload-penalty-calculator/">Axle-Load &amp; Overload Penalty Calculator</a>.</p>

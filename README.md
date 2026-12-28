@@ -51,7 +51,7 @@ Open the printed address. Tests: `go test ./...` (also `gofmt -l .` and `go vet 
 - It knows **no plaza fees**, return-journey fees, monthly passes or local concessions. A charge below the fee on file is reported as "below the fee", never claimed. A toll with no fee on file reads **not checked**, never correct.
 - Duplicate finding cannot tell a genuine second trip inside the window from a double deduction. You set the claim aside with a reason. With dates but no times on the statement, it only raises a "check" flag.
 - Refund matching uses the same truck and plaza and the full amount or the excess, or a reference number quoted in the description. A refund for a statement you have not imported shows as unmatched.
-- It reads CSV only (not PDF or Excel), with day-first dates. A file with month-first dates is refused whole. Amounts must use a point for paise; a comma is accepted only as a well-formed thousands separator.
+- It reads CSV only (not PDF or Excel), with day-first dates. A file in which any date can only be read month first (04/13/2026) is refused whole; a month-first file whose days are all 12 or under cannot be told apart and is read day first, so check the dates on the first lines after an import. Amounts must use a point for paise; a comma is accepted only as a well-formed thousands separator.
 - Times are Indian wall-clock times as printed; nothing is converted.
 - One machine, one data file: no sync between devices.
 - Not legal advice.

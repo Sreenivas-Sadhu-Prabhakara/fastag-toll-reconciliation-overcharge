@@ -134,11 +134,13 @@ func ClockOf(n Notice, s Settings, now time.Time) Clock {
 		alert("check", "The notice asks for %s; %d%% of the fee it states (%s) is %s. Check the fee you typed, or question the notice", n.Demanded, s.ENoticePercent, n.Fee, double)
 	}
 	var paid, represented, decided, withdrawn *NoticeStep
+	var paidTotal Money
 	for i := range n.Steps {
 		st := &n.Steps[i]
 		switch st.Kind {
 		case "paid":
 			paid = st
+			paidTotal += st.Amount
 		case "represented":
 			represented = st
 		case "decided":
@@ -148,26 +150,31 @@ func ClockOf(n Notice, s Settings, now time.Time) Clock {
 		}
 	}
 	hours := func(until time.Time) int { return int(until.Sub(now).Hours()) }
+	owe := func(m Money) Money { return max(0, m-paidTotal) } // what is left after every payment recorded
+	paidDue := n.Fee
+	if paid != nil && paid.At.After(plain) {
+		paidDue = double
+	}
 	switch {
 	case withdrawn != nil:
 		c.Stage = "withdrawn"
 		alert("info", "Withdrawn: %s", withdrawn.Note)
 		return c
-	case paid != nil:
+	case paid != nil && paidTotal >= paidDue:
 		c.Stage = "paid"
-		due := n.Fee
-		if paid.At.After(plain) {
-			due = double
-		}
-		alert("info", "Paid %s on %s; due at that time was %s", paid.Amount, FormatStamp(paid.At, false), due)
-		if paid.Amount > due {
-			alert("check", "Paid %s more than was due at that time", paid.Amount-due)
+		alert("info", "Paid %s by %s; due at that time was %s", paidTotal, FormatStamp(paid.At, false), paidDue)
+		if paidTotal > paidDue {
+			alert("check", "Paid %s more than was due at that time", paidTotal-paidDue)
 		}
 		return c
 	case decided != nil && decided.Outcome == "upheld":
 		c.Stage = "closed"
 		alert("info", "Representation upheld on %s: nothing to pay", FormatStamp(decided.At, false))
 		return c
+	}
+	if paid != nil {
+		// A short payment does not clear the notice: the rest still runs to VAHAN.
+		alert("check", "Paid %s by %s, but %s was due then: %s is still unpaid and the notice stays open", paidTotal, FormatStamp(paid.At, false), paidDue, paidDue-paidTotal)
 	}
 	if represented != nil && decided == nil {
 		by := represented.At.Add(ENoticeDisposeDays * 24 * time.Hour)
@@ -192,13 +199,13 @@ func ClockOf(n Notice, s Settings, now time.Time) Clock {
 	}
 	switch {
 	case !now.After(plain):
-		c.Stage, c.DueNow, c.HoursLeft = "plain-fee", n.Fee, hours(plain)
-		alert("claim", "Pay %s (the plain fee) by %s — %d hours left — or file a representation by then. After that %s is due", n.Fee, c.PlainUntil, c.HoursLeft, double)
+		c.Stage, c.DueNow, c.HoursLeft = "plain-fee", owe(n.Fee), hours(plain)
+		alert("claim", "Pay %s (the plain fee) by %s — %d hours left — or file a representation by then. After that %s is due", owe(n.Fee), c.PlainUntil, c.HoursLeft, owe(double))
 	case !now.After(vahan):
-		c.Stage, c.DueNow, c.HoursLeft = "double-fee", double, hours(vahan)
-		alert("claim", "72 hours have passed: %s is now due. Unpaid beyond %s it is recorded in VAHAN", double, c.VahanAfter)
+		c.Stage, c.DueNow, c.HoursLeft = "double-fee", owe(double), hours(vahan)
+		alert("claim", "72 hours have passed: %s is now due. Unpaid beyond %s it is recorded in VAHAN", owe(double), c.VahanAfter)
 	default:
-		c.Stage, c.DueNow = "vahan", double
+		c.Stage, c.DueNow = "vahan", owe(double)
 		alert("claim", "Unpaid beyond 15 days: recorded in VAHAN. Unpaid toll now blocks a national permit, fitness renewal and the no-objection certificate (CMV (Second Amendment) Rules 2026, from press reports)")
 	}
 	return c

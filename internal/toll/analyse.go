@@ -420,7 +420,7 @@ func findDuplicates(rows []Row, minutes int) {
 			lastDay[dayKey] = i
 			continue
 		}
-		if j, ok := last[g]; ok && r.At.Sub(rows[j].At) <= window {
+		if j, ok := last[g]; ok && r.At.Sub(rows[j].At) <= window && !givenBack(rows, j, i) {
 			a := anchor[g]
 			r.DuplicateOf = rows[a].Key
 			note := ""
@@ -435,6 +435,22 @@ func findDuplicates(rows []Row, minutes int) {
 		last[g] = i
 		lastDay[dayKey] = i
 	}
+}
+
+// givenBack reports whether a refund of the whole of deduction j, for the same
+// truck at the same plaza (or naming no plaza), lies between j and the later
+// deduction i: a plaza that reverses its own charge and charges again (often
+// at the right class) has charged once, not twice.
+func givenBack(rows []Row, j, i int) bool {
+	d := rows[j]
+	for k := j + 1; k < i; k++ {
+		c := rows[k]
+		if c.Kind == KindReversal && c.Amount == d.Amount && sameVehicle(c, d) &&
+			(PlazaKey(c.Plaza) == "" || PlazaKey(c.Plaza) == PlazaKey(d.Plaza) || (c.PlazaID != "" && c.PlazaID == d.PlazaID)) {
+			return true
+		}
+	}
+	return false
 }
 
 func minutesText(d time.Duration) string {

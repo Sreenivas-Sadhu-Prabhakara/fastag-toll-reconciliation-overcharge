@@ -2,6 +2,7 @@ package toll
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -39,12 +40,15 @@ var dateLayouts = []string{
 	"02-Jan-2006", "02-Jan-06", "2-Jan-2006", "02 Jan 2006", "2 Jan 2006", "02/Jan/2006", "Jan 2, 2006", "02-01-06", "02/01/06",
 }
 
+// isoT is the T of "2026-04-12T14:05" only, so the T in "12-OCT-2026" stays.
+var isoT = regexp.MustCompile(`(\d)T(\d)`)
+
 var timeLayouts = []string{"15:04:05", "15:04", "03:04:05 PM", "3:04:05 PM", "03:04 PM", "3:04 PM", "03:04:05PM", "3:04PM", "15:04:05.000"}
 
 // ParseStamp reads a statement date, with or without a time: day first, as
 // Indian statements print it. noTime reports a date with no time of day.
 func ParseStamp(raw string) (t time.Time, noTime bool, err error) {
-	s := strings.Join(strings.Fields(strings.ReplaceAll(strings.TrimSpace(raw), "T", " ")), " ")
+	s := strings.Join(strings.Fields(isoT.ReplaceAllString(strings.TrimSpace(raw), "$1 $2")), " ")
 	s = strings.TrimSuffix(strings.TrimSuffix(s, " IST"), "Z")
 	if s == "" {
 		return time.Time{}, false, fmt.Errorf("no date")

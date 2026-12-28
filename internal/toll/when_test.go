@@ -14,6 +14,7 @@ func TestParseStampDayFirst(t *testing.T) {
 		"2026-04-12T14:05:00":    "2026-04-12 14:05",
 		"2026-04-12 14:05:07":    "2026-04-12 14:05:07",
 		"03/04/2026 10:00":       "2026-04-03 10:00", // day first: 3 April, not 4 March
+		"12-OCT-2026 14:05":      "2026-10-12 14:05", // review: the T of OCT was read as an ISO separator
 	}
 	for in, want := range cases {
 		got, noTime, err := ParseStamp(in)

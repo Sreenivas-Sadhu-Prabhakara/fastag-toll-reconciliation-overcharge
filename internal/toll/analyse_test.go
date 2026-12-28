@@ -403,3 +403,35 @@ func TestRechargeWithoutTruckIsNotAFinding(t *testing.T) {
 		t.Fatalf("%+v", a.Counts)
 	}
 }
+
+// Review: a plaza that reverses its own charge and charges again a few
+// minutes later (often at the right class) has charged once. The second
+// deduction is not a duplicate, and nothing is owed back.
+func TestReversedThenChargedAgainIsNotADuplicate(t *testing.T) {
+	b := fleet(t)
+	load(t, b, "a.csv", `12-04-2026 10:00,MH12AB1234,,Alpha Toll Plaza,T1,Toll Deduction,470.00,
+12-04-2026 10:03,MH12AB1234,,Alpha Toll Plaza,R1,Toll Reversal,,470.00
+12-04-2026 10:05,MH12AB1234,,Alpha Toll Plaza,T2,Toll Deduction,300.00,
+12-04-2026 18:00,MH12AB1234,,Beta,T3,Toll Deduction,200.00,
+12-04-2026 18:04,MH12AB1234,,Beta,R3,Toll Reversal,,200.00
+12-04-2026 18:08,MH12AB1234,,Beta,T4,Toll Deduction,200.00,
+`)
+	a := Analyse(b, testNow)
+	for _, ref := range []string{"T2", "T4"} {
+		if r := rowByRef(t, a, ref); hasFlag(r, "duplicate") || r.Net != 0 {
+			t.Errorf("%s follows a full reversal: not a duplicate, nothing owed: %+v", ref, r.Flags)
+		}
+	}
+	if t1 := rowByRef(t, a, "T1"); t1.Net != 0 || t1.Reversed != 47000 {
+		t.Errorf("T1 was given back in full: %+v", t1)
+	}
+	if a.Counts.Claims != 0 {
+		t.Errorf("nothing to claim, got %+v", a.Counts)
+	}
+	// Without the reversal in between, the second deduction is still a duplicate.
+	c := fleet(t)
+	load(t, c, "b.csv", "12-04-2026 18:00,MH12AB1234,,Beta,T3,Toll Deduction,200.00,\n12-04-2026 18:08,MH12AB1234,,Beta,T4,Toll Deduction,200.00,\n")
+	if r := rowByRef(t, Analyse(c, testNow), "T4"); !hasFlag(r, "duplicate") || r.Net != 20000 {
+		t.Errorf("a plain double deduction is still a duplicate: %+v", r.Flags)
+	}
+}
