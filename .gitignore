@@ -1,0 +1,16 @@
+# the built binary
+/fastag-toll-reconciliation-overcharge
+/fastag-toll-reconciliation-overcharge.exe
+
+# the owner's data: trucks, tags, statements — never commit
+*-data.json
+*-data.json.tmp-*
+*.csv
+
+# scratch and editor litter
+.tmp/
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

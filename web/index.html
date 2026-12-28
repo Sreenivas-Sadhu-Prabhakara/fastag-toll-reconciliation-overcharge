@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>FASTag Toll Reconciliation &amp; Overcharge Dispute Builder · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> FASTag Reconciler <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your book is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Logistics · India</p>
+    <h1>FASTag toll reconciliation and overcharge dispute builder</h1>
+    <p class="lede">Import your FASTag statement, tie every toll to a truck and a trip, and find the money that leaks: double deductions at a plaza, charges at a higher vehicle class, and tolls at plazas your trucks never crossed. Then prepare a plaza-wise dispute note and see toll cost per truck and per trip.</p>
+    <div class="who">
+      <span class="pill">Fleet owners with FASTag-fitted trucks</span>
+      <span class="pill reg">NHAI FASTag · NPCI NETC · NH Fee Rules 2026 amendments</span>
+      <span class="pill">Runs on your machine, sends nothing</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="attention" aria-pressed="true">Needs attention</button>
+    <button type="button" data-tab="import" aria-pressed="false">Import statement</button>
+    <button type="button" data-tab="notes" aria-pressed="false">Dispute notes</button>
+    <button type="button" data-tab="cost" aria-pressed="false">Toll cost</button>
+    <button type="button" data-tab="fleet" aria-pressed="false">Trucks &amp; trips</button>
+    <button type="button" data-tab="plazas" aria-pressed="false">Plazas &amp; fees</button>
+    <button type="button" data-tab="notices" aria-pressed="false">E-notices</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings &amp; data</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── needs attention ───────── -->
+  <section class="card panel" id="panel-attention">
+    <h2>What needs attention</h2>
+    <div class="counts" id="counts"></div>
+    <div class="field narrow">
+      <label for="show">Show</label>
+      <select id="show">
+        <option value="attention">Money to claim and lines to check</option>
+        <option value="claims">Money to claim only</option>
+        <option value="unmatched">Tolls not tied to a truck or plaza on your list</option>
+        <option value="notchecked">Tolls whose fee could not be checked</option>
+        <option value="closed">Lines you have dealt with</option>
+        <option value="all">Every statement line</option>
+      </select>
+    </div>
+    <div id="lines"></div>
+    <p class="note">Every verdict is worked out from your statement and from the trucks, trips and plaza fees you entered, and from nothing else. A fee you have not entered cannot be checked: those tolls say <strong>not checked</strong>, never correct. Duplicate finding is this tool's own rule of thumb: a second deduction for the same truck at the same plaza within <span id="dup-min">30</span> minutes. A refund is matched to the deduction it gives back, so money already returned is not claimed twice.</p>
+  </section>
+
+  <!-- ───────── import ───────── -->
+  <section class="card panel" id="panel-import" hidden>
+    <h2>Import a FASTag statement</h2>
+    <p class="hint">Export the statement from your issuer's portal as CSV. The tool finds the heading row under any preamble and reads dates day first (12-04-2026 is 12 April). Importing the same or an overlapping statement again adds only the lines it does not already hold.</p>
+    <div class="row2">
+      <div class="field">
+        <label for="imp-file">Statement file <span class="hint">CSV, or semicolon- or tab-separated text</span></label>
+        <input type="file" id="imp-file" accept=".csv,.txt,text/csv">
+      </div>
+      <div class="field">
+        <label for="imp-vehicle">Truck <span class="hint">only for a one-truck statement with no vehicle column</span></label>
+        <select id="imp-vehicle"></select>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="imp-preview">Read the file</button>
+    </div>
+    <div id="imp-report"></div>
+  </section>
+
+  <!-- ───────── dispute notes ───────── -->
+  <section class="card panel" id="panel-notes" hidden>
+    <h2>Dispute notes, one per plaza</h2>
+    <p class="hint">Each note lists every open claim at one plaza: the deductions to reverse and the excess on each. The tool only <strong>prepares</strong> the note. You raise it yourself with your FASTag issuer (their app, portal, branch or the NHAI 1033 helpline), then record the complaint number here.</p>
+    <p class="note">The layout of these notes is <strong>this tool's own working layout</strong>. No NPCI, NHAI or bank form is being filled in. Check what your issuer asks for before you send it.</p>
+    <div id="notes"></div>
+  </section>
+
+  <!-- ───────── cost ───────── -->
+  <section class="card panel" id="panel-cost" hidden>
+    <h2>Toll cost per truck and per trip</h2>
+    <p class="hint">A refund counts against the toll it gives back, in that toll's month and trip. Money still under dispute is shown but not subtracted: it is not back yet. Recharges are not cost.</p>
+    <div class="btnrow"><a class="btn ghost" href="api/cost.csv">Download cost CSV</a><button class="btn ghost" type="button" id="cost-print">Print</button></div>
+    <div id="cost"></div>
+  </section>
+
+  <!-- ───────── fleet ───────── -->
+  <section class="card panel" id="panel-fleet" hidden>
+    <h2>Trucks</h2>
+    <form id="veh-form" autocomplete="off">
+      <input type="hidden" id="veh-was">
+      <div class="row2">
+        <div class="field">
+          <label for="veh-reg">Registration number</label>
+          <input type="text" id="veh-reg" placeholder="e.g. MH 12 AB 1234" required>
+        </div>
+        <div class="field">
+          <label for="veh-class">Fee class <span class="hint">named exactly as on your plaza fee table</span></label>
+          <input type="text" id="veh-class" list="class-list" placeholder="e.g. the class on the plaza fee board" required>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="veh-tags">FASTag IDs <span class="hint">as the statement prints them, comma-separated</span></label>
+          <input type="text" id="veh-tags" placeholder="tag ID from the issuer">
+        </div>
+        <div class="field">
+          <label for="veh-tagclass">Class code on the statement <span class="hint">optional, e.g. the VC code your issuer prints</span></label>
+          <input type="text" id="veh-tagclass">
+        </div>
+      </div>
+      <div class="field">
+        <label for="veh-note">Note</label>
+        <input type="text" id="veh-note">
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save truck</button><button class="btn ghost" type="reset" id="veh-reset">Clear</button></div>
+    </form>
+    <div id="vehicles"></div>
+
+    <h2 class="gap-top">Trips</h2>
+    <p class="hint">A toll is tied to the trip whose time span it falls in. Tolls while a truck was on no trip are flagged: a tag read at a plaza when the truck was in the yard is the classic misread.</p>
+    <form id="trip-form" autocomplete="off">
+      <input type="hidden" id="trip-was">
+      <div class="row2">
+        <div class="field">
+          <label for="trip-id">Trip name or LR number</label>
+          <input type="text" id="trip-id" required>
+        </div>
+        <div class="field">
+          <label for="trip-vehicle">Truck</label>
+          <select id="trip-vehicle" required></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="trip-from">Left at</label>
+          <input type="datetime-local" id="trip-from" required>
+        </div>
+        <div class="field">
+          <label for="trip-to">Ended at</label>
+          <input type="datetime-local" id="trip-to" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="trip-route">Plazas on the route <span class="hint">optional, comma-separated: a toll elsewhere is flagged</span></label>
+        <input type="text" id="trip-route" list="plaza-list">
+      </div>
+      <div class="field">
+        <label for="trip-note">Note</label>
+        <input type="text" id="trip-note">
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save trip</button><button class="btn ghost" type="reset">Clear</button></div>
+    </form>
+    <div id="trips"></div>
+  </section>
+
+  <!-- ───────── plazas ───────── -->
+  <section class="card panel" id="panel-plazas" hidden>
+    <h2>Plazas and their fees</h2>
+    <p class="note">The tool ships with <strong>no fees</strong>. Plaza fees are set per plaza and revised every year, so type each one from the plaza's fee board or the NHAI fee page, with the date it applies from and where you read it. Until you tick <em>checked</em>, every claim that rests on it is a DRAFT and cannot be marked raised.</p>
+    <div id="unknown-plazas"></div>
+    <form id="plaza-form" autocomplete="off">
+      <input type="hidden" id="plaza-was">
+      <div class="row2">
+        <div class="field">
+          <label for="plaza-name">Plaza name</label>
+          <input type="text" id="plaza-name" required>
+        </div>
+        <div class="field">
+          <label for="plaza-aliases">Other spellings on statements <span class="hint">comma-separated</span></label>
+          <input type="text" id="plaza-aliases">
+        </div>
+      </div>
+      <fieldset class="fees">
+        <legend>Single-journey fees</legend>
+        <div id="fee-rows"></div>
+        <button class="btn ghost small" type="button" id="fee-add">Add a fee row</button>
+      </fieldset>
+      <div class="btnrow"><button class="btn primary" type="submit">Save plaza</button><button class="btn ghost" type="reset" id="plaza-reset">Clear</button></div>
+    </form>
+    <div id="plazas"></div>
+  </section>
+
+  <!-- ───────── notices ───────── -->
+  <section class="card panel" id="panel-notices" hidden>
+    <h2>Toll e-notices</h2>
+    <p class="hint">An e-notice for an unpaid toll asks for twice the fee; only the plain fee is due if paid within 72 hours of issue. A representation may be filed on the portal within 72 hours of issue, and is to be disposed of within five days or the claim lapses. Unpaid beyond 15 days with no representation pending, it is recorded in VAHAN. Source: NHAI press release, 18 March 2026, on rule 14 of the 2026 Fee Rules amendment.</p>
+    <form id="notice-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="n-vehicle">Truck</label>
+          <input type="text" id="n-vehicle" list="vehicle-list" required>
+        </div>
+        <div class="field">
+          <label for="n-plaza">Plaza</label>
+          <input type="text" id="n-plaza" list="plaza-list">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="n-issued">Notice issued at <span class="hint">every clock runs from this</span></label>
+          <input type="datetime-local" id="n-issued" required>
+        </div>
+        <div class="field">
+          <label for="n-passed">Passage at <span class="hint">as the notice gives it</span></label>
+          <input type="datetime-local" id="n-passed">
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="n-fee">Fee stated, ₹</label>
+          <input type="text" id="n-fee" inputmode="decimal" required>
+        </div>
+        <div class="field">
+          <label for="n-demanded">Amount asked, ₹</label>
+          <input type="text" id="n-demanded" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label for="n-ref">Notice number</label>
+          <input type="text" id="n-ref">
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Record notice</button></div>
+    </form>
+    <div id="notices"></div>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings</h2>
+    <form id="set-form" autocomplete="off">
+      <div class="field">
+        <label for="set-fleet">Fleet or business name <span class="hint">printed on dispute notes</span></label>
+        <input type="text" id="set-fleet">
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="set-dup">Duplicate window, minutes <span class="hint">this tool's rule of thumb</span></label>
+          <input type="number" id="set-dup" min="1" max="1440" step="1" required>
+        </div>
+        <div class="field">
+          <label for="set-rev">Look for refunds up to, days</label>
+          <input type="number" id="set-rev" min="1" max="400" step="1" required>
+        </div>
+        <div class="field">
+          <label for="set-tol">Fee tolerance, ₹ <span class="hint">0 = exact</span></label>
+          <input type="text" id="set-tol" inputmode="decimal">
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="set-days">Issuer's dispute time limit, days <span class="hint">blank = not known</span></label>
+          <input type="number" id="set-days" min="0" max="400" step="1">
+        </div>
+        <div class="field">
+          <label for="set-upi">Fee without a working FASTag, % <span class="hint">125 from 10 Apr 2026</span></label>
+          <input type="number" id="set-upi" min="100" max="500" step="1" required>
+        </div>
+        <div class="field">
+          <label for="set-en">E-notice amount, % <span class="hint">200 from 17 Mar 2026</span></label>
+          <input type="number" id="set-en" min="100" max="500" step="1" required>
+        </div>
+      </div>
+      <p class="note" id="days-note">No official NPCI or NETC time limit for disputing a FASTag deduction was found (checked 29 December 2026). Ask your issuer for theirs and type it above; until then the tool shows no deadline on claims. Check current rules.</p>
+      <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+
+    <h2 class="gap-top">Rules this tool uses</h2>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Rules this tool uses"><table class="breakdown stack" id="rules"><thead><tr><th>Rule</th><th>Figure</th><th>From</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+
+    <h2 class="gap-top">Your data</h2>
+    <p class="hint">Everything is in one file on this machine, readable only by your user account: <code id="data-file-full"></code>. Back it up by copying it. Nothing is sent anywhere.</p>
+    <div class="btnrow"><a class="btn ghost" href="api/lines.csv">Download every line with findings (CSV)</a></div>
+    <h3 class="sub">Imports</h3>
+    <div id="imports"></div>
+  </section>
+
+  <datalist id="class-list"></datalist>
+  <datalist id="plaza-list"></datalist>
+  <datalist id="vehicle-list"></datalist>
+
+  <dialog id="step-dialog" aria-labelledby="step-title">
+    <form method="dialog" id="step-form">
+      <h2 id="step-title">Record a step</h2>
+      <p class="hint" id="step-what"></p>
+      <div class="field" id="step-on-field">
+        <label for="step-on">On</label>
+        <input type="date" id="step-on">
+      </div>
+      <div class="field" id="step-at-field">
+        <label for="step-at">At</label>
+        <input type="datetime-local" id="step-at">
+      </div>
+      <div class="field" id="step-amount-field">
+        <label for="step-amount">Amount, ₹</label>
+        <input type="text" id="step-amount" inputmode="decimal">
+      </div>
+      <div class="field" id="step-outcome-field">
+        <label for="step-outcome">Outcome</label>
+        <select id="step-outcome">
+          <option value="">Choose</option>
+          <option value="upheld">Upheld: nothing to pay</option>
+          <option value="refused">Refused: the notice stands</option>
+        </select>
+      </div>
+      <div class="field" id="step-ref-field">
+        <label for="step-ref">Complaint or reference number</label>
+        <input type="text" id="step-ref">
+      </div>
+      <div class="field" id="step-note-field">
+        <label for="step-note">Reason or note</label>
+        <input type="text" id="step-note">
+      </div>
+      <p class="flash" id="step-error" data-level="bad" hidden></p>
+      <div class="btnrow">
+        <button class="btn primary" type="button" id="step-save">Save</button>
+        <button class="btn ghost" type="button" id="step-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>: free tools for small businesses. MIT licence.</span>
+    <span>Not legal advice. It does not file anything with your bank, NPCI or NHAI.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

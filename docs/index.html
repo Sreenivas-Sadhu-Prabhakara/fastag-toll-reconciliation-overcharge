@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>FASTag Toll Reconciliation &amp; Overcharge Dispute Builder · Open MSME</title>
+<meta name="description" content="A free, offline tool for Indian fleet owners: import a FASTag statement, tie each toll to a truck and trip, flag double deductions, wrong-class charges and unknown plazas, and prepare a plaza-wise dispute note with toll cost per truck and per trip.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> FASTag Reconciler <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Logistics · India</p>
+    <h1>FASTag toll reconciliation and overcharge dispute builder</h1>
+    <p class="lede">A FASTag statement is a list of deductions nobody checks. Double deductions at a plaza, a truck charged as a bigger vehicle class, and tolls at plazas the truck never crossed all leak money, and the owner cannot tie toll to a truck or a trip for costing. This tool reads the statement, checks every toll against the fees you entered, and prepares the dispute.</p>
+    <div class="who">
+      <span class="pill">Fleet owners running several FASTag-fitted trucks</span>
+      <span class="pill reg">NHAI FASTag · NPCI NETC · NH Fee Rules 2026 amendments</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Reads the statement</h3><p>CSV from your issuer's portal, any preamble, headings recognised by name and shown back to you to correct. Re-importing the same or an overlapping statement adds only lines it does not already hold.</p></div>
+      <div class="feat"><h3>Ties tolls to trucks and trips</h3><p>By registration number or tag ID, and by the trip whose time span the toll falls in. A toll while the truck was on no trip, or at a plaza off the trip's route, is flagged for you to check.</p></div>
+      <div class="feat"><h3>Finds the leaks</h3><p>A second deduction for the same truck at the same plaza within minutes. A charge equal to a dearer class's fee. 1.25 times or 2 times the fee. A plaza not on your list.</p></div>
+      <div class="feat"><h3>Knows what was refunded</h3><p>Each refund on the statement is matched to the deduction it gives back, in full or just the excess, so money already returned is never claimed twice.</p></div>
+      <div class="feat"><h3>Prepares the dispute</h3><p>One note per plaza with every line, the fee on file and the amount asked back. You raise it with your issuer and record the complaint number; the tool sends nothing.</p></div>
+      <div class="feat"><h3>Costs the toll</h3><p>Net toll per truck per month and per trip, refunds counted against the toll they reverse, money still under dispute shown but not subtracted.</p></div>
+    </div>
+    <p>It also tracks toll <strong>e-notices</strong> for unpaid tolls: the plain fee if paid within 72 hours of issue, twice the fee after, the 72-hour window for a representation, and recording in VAHAN after 15 days.</p>
+
+    <h2>Who it's for</h2>
+    <p>Indian fleet owners and transporters with a handful to a few dozen FASTag-fitted trucks, who get a monthly statement from a bank or issuer and have no one to read it line by line.</p>
+
+    <h2>Worked example (made-up figures)</h2>
+    <p>Every number below is invented to show the arithmetic. None is a real plaza fee: plaza fees are set per plaza and change every year, and the tool ships with none.</p>
+    <p>Two trucks: MH 12 AB 1234 (class "2 axle") and MH 12 CD 5678 (class "3 axle"). Fees entered at Khed Shivapur from 1 April 2026: 2 axle ₹335, 3 axle ₹365, 4 to 6 axle ₹525. At Anewadi: 2 axle ₹220, 3 axle ₹240, not yet ticked as checked. Trip LR-101: MH 12 AB 1234, 12 April 06:00 to 22:00.</p>
+    <pre tabindex="0"><code>12-04 08:10  AB1234  Khed Shivapur  335.00 Dr   fee correct
+12-04 08:14  AB1234  Khed Shivapur  335.00 Dr   duplicate: 4 minutes after the first
+12-04 11:40  AB1234  Anewadi        240.00 Dr   3-axle fee on a 2-axle truck: ₹20 over (DRAFT)
+13-04 02:15  AB1234  Kherki Daula   365.00 Dr   plaza not on your list, truck on no trip: check
+14-04 09:00  CD5678  Khed Shivapur  525.00 Dr   4-6 axle fee on a 3-axle truck: ₹160 over
+15-04 10:00  AB1234  Khed Shivapur  335.00 Cr   refund of the duplicate: nothing left to claim
+16-04 12:00                       5,000.00 Cr   recharge: not cost
+17-04 09:00  AB1234  Anewadi        "1,5"  Dr   refused: a comma that is not a thousands separator</code></pre>
+    <p>Owed back: ₹160 + ₹20 = <strong>₹180</strong> on two lines, in two notes (Khed Shivapur ₹160; Anewadi ₹20, stamped DRAFT and blocked from being marked raised until its fees are checked). Toll cost for MH 12 AB 1234 in April: charged 335 + 335 + 240 + 365 = ₹1,275, refunded ₹335, net <strong>₹940</strong>. Trip LR-101: ₹910 charged, ₹335 refunded, net ₹575; the 02:15 toll on the 13th is on no trip.</p>
+
+    <h2>The rules it uses</h2>
+    <table class="breakdown">
+      <thead><tr><th>Rule</th><th>What the tool does with it</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td>National Highways Fee (Determination of Rates and Collection) (Second Amendment) Rules, 2026, rule 14: e-notice for an unpaid fee at twice the toll; only the fee if paid within 72 hours of issue; representation within 72 hours, disposed of within five days or the claim lapses; unpaid beyond 15 days with no representation pending, recorded in VAHAN. In force 17 March 2026.</td><td>E-notice clocks and amounts; the 2 times figure is a setting.</td><td><a href="https://nhai.gov.in/nhai/sites/default/files/2026-03/NHAI_Press_Release_18-03-2026.pdf">NHAI press release, 18 March 2026</a> (gazette not read)</td></tr>
+        <tr><td>No cash at national highway plazas from 10 April 2026; without a working FASTag the fee by UPI is 1.25 times.</td><td>A FASTag deduction at 1.25 times the fee is labelled; the 125% is a setting.</td><td><a href="https://www.outlookmoney.com/news/cash-not-an-option-at-toll-plazas-fastag-mandatory-for-toll-fee-payment-upi-at-extra-cost">Outlook Money, 6 April 2026</a> (press, not the gazette)</td></tr>
+        <tr><td>Time limit to dispute a FASTag deduction with the issuer.</td><td>Not settled: no official NPCI/NETC figure was found. It is a blank setting you fill from your issuer's terms.</td><td>Searched 29 December 2026</td></tr>
+        <tr><td>Plaza fees by vehicle class.</td><td>Entered by you, per plaza, with a from-date and a source. Nothing is shipped.</td><td>Your plaza's fee board or the NHAI fee page</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Install and run</h2>
+    <p>You need Go 1.25 or newer. The tool uses the standard library only.</p>
+    <pre tabindex="0"><code>git clone https://github.com/sreenivas-sadhu-prabhakara/fastag-toll-reconciliation-overcharge
+cd fastag-toll-reconciliation-overcharge
+go build
+./fastag-toll-reconciliation-overcharge -addr 127.0.0.1:8080 -data ./fastag-toll-reconciliation-overcharge-data.json</code></pre>
+    <p>Open the address it prints. Add your trucks and the plazas they use, with their fees, then import a statement.</p>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It does not file anything. Disputes go to your issuer through their own channel; the tool prepares the note and records what you tell it.</li>
+      <li>The dispute note is this tool's own working layout, not a prescribed NPCI, NHAI or bank form.</li>
+      <li>It does not know any plaza fee, return-journey or monthly-pass price. A charge below the fee is reported, not claimed.</li>
+      <li>Duplicate finding is a rule of thumb (same truck, same plaza, within a window you set, 30 minutes by default). It cannot see a genuine second trip inside the window, and a statement with dates but no times only produces a "check" flag.</li>
+      <li>It reads CSV only, with day-first dates. A month-first file is refused whole.</li>
+      <li>One machine, one data file. There is no sync between devices.</li>
+    </ul>
+    <p>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>. Related tools in the same sector: <a href="https://sreenivas-sadhu-prabhakara.github.io/truck-trip-cost-44ae-tax-calculator/">Truck Trip Cost &amp; 44AE Tax Calculator</a>, <a href="https://sreenivas-sadhu-prabhakara.github.io/fuel-log-mileage-theft-detector/">Fuel Log &amp; Mileage-Theft Detector</a>, <a href="https://sreenivas-sadhu-prabhakara.github.io/fleet-doc-expiry-vault/">Fleet Document Expiry Vault</a>, <a href="https://sreenivas-sadhu-prabhakara.github.io/axle-load-overload-penalty-calculator/">Axle-Load &amp; Overload Penalty Calculator</a>.</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a> · MIT licence</span>
+    <span>Not legal advice.</span>
+  </div>
+</footer>
+<script src="assets/ui.js"></script>
+</body>
+</html>
